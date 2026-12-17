@@ -975,3 +975,67 @@ form select {
     }
   }
 }
+.account-btn,
+.sync-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #ffffff99;
+  background: #fffbfcc9;
+  backdrop-filter: blur(20px);
+  font-weight: 700;
+  font-size: 13px;
+}
+.account-btn {
+  height: 44px;
+  border-radius: 32px;
+  padding: 0 15px;
+}
+.account-btn:hover {
+  background: #fff;
+}
+.account-email {
+  overflow-wrap: anywhere;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.sync-alert {
+  padding: 14px 18px;
+  flex-wrap: wrap;
+  border-radius: 20px;
+  margin-top: 12px;
+}
+.sync-alert button {
+  text-decoration: underline;
+  color: var(--berry);
+}
+@media (max-width: 760px) {
+  .account-btn {
+    height: 40px;
+    padding: 0 12px;
+  }
+  .account-btn svg {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  header .tools {
+    gap: 4px;
+  }
+  header .round,
+  header .search,
+  header .avatar {
+    height: 34px;
+    width: 34px;
+  }
+  .account-btn {
+    font-size: 12px;
+    padding: 0 8px;
+    height: 36px;
+  }
+  header .brand {
+    font-size: 21px;
+  }
+}

@@ -30,9 +30,10 @@ import {
   siFigma,
   siVercel,
 } from "simple-icons";
+import { Account } from "./account";
+import { useWorkspace } from "./workspace";
 import { Reports } from "./charts";
 import {
-  initial,
   day,
   pretty,
   money,
@@ -41,7 +42,6 @@ import {
   csv,
   type Deal,
   type Task,
-  type State,
   type Stage,
 } from "./data";
 const icons = [siLinear, siNotion, siStripe, siDropbox, siFigma, siVercel];
@@ -61,7 +61,7 @@ type Modal =
   | "delete"
   | "alerts"
   | "target";
-const key = "velora-v1";
+
 function Logo({ name }: { name: string }) {
   const icon = icons.find((i) => i.title.toLowerCase() === name.toLowerCase());
   return (
@@ -84,7 +84,18 @@ function download(deals: Deal[]) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 export default function Home() {
-  const [state, set] = useState<State | null>(null);
+  const {
+    state,
+    save,
+    email,
+    issue,
+    saving,
+    conflict,
+    unsaved,
+    retry,
+    logout,
+    backup,
+  } = useWorkspace();
   const [today, setToday] = useState("");
   const [page, go] = useState<Page>("Overview");
   const [modal, open] = useState<Modal | null>(null);
@@ -94,24 +105,17 @@ export default function Home() {
   const [query, search] = useState("");
   const [filter, stage] = useState("All stages");
   const [offset, move] = useState(0);
-  const [error, warn] = useState(false);
+
   const [taskView, show] = useState("All");
   const [limit, more] = useState(15);
   useEffect(() => {
     const now = day();
     setToday(now);
-    try {
-      const saved = localStorage.getItem(key);
-      set(saved ? JSON.parse(saved) : initial(now));
-    } catch {
-      warn(true);
-      set(initial(now));
-    }
     const timer = setInterval(() => setToday(day()), 60000);
     const keydown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (!dialog.current?.open) {
+        if (!document.querySelector("dialog[open]")) {
           search("");
           open("search");
         }
@@ -153,16 +157,6 @@ export default function Home() {
     .sort(
       (a, b) => Number(a.done) - Number(b.done) || a.date.localeCompare(b.date),
     );
-  function save(change: Partial<State>) {
-    const next = { ...state!, ...change };
-    set(next);
-    try {
-      localStorage.setItem(key, JSON.stringify(next));
-      warn(false);
-    } catch {
-      warn(true);
-    }
-  }
   function edit(kind: Modal, item = "") {
     select(item);
     search("");
@@ -302,6 +296,12 @@ export default function Home() {
               Velora
             </button>
             <div className="tools">
+              <Account
+                email={email}
+                saving={saving}
+                unsaved={unsaved}
+                logout={logout}
+              />
               <button
                 className="search"
                 aria-label="Search"
@@ -333,10 +333,21 @@ export default function Home() {
               </button>
             </div>
           </header>
-          {error && (
-            <p role="alert">
-              Storage unavailable. Changes may be lost when you reload.
-            </p>
+          {issue && (
+            <div role="alert" className="sync-alert">
+              {issue}
+              {unsaved && (
+                <>
+                  {!conflict && (
+                    <button disabled={saving} onClick={retry}>
+                      Retry save
+                    </button>
+                  )}
+                  <button onClick={backup}>Download draft</button>
+                </>
+              )}
+              <button onClick={() => location.reload()}>Reload</button>
+            </div>
           )}
           <motion.div
             key={page}
@@ -589,7 +600,16 @@ export default function Home() {
           </motion.div>
           <footer className="row">
             <button onClick={() => edit("profile")}>
-              {demo ? "Sample workspace" : "Personal workspace"} · Saved locally
+              {email
+                ? saving
+                  ? "Syncing…"
+                  : unsaved
+                    ? "Unsaved changes"
+                    : issue
+                      ? "Sync paused"
+                      : "Cloud workspace"
+                : (demo ? "Sample workspace" : "Local workspace") +
+                  (issue ? "" : " · Saved locally")}
             </button>
             {overview && (
               <button className="link" onClick={() => navigate("Tasks")}>
@@ -739,8 +759,10 @@ export default function Home() {
                   {modal === "profile" && (
                     <>
                       <p>
-                        Records stay in this browser on this device. Export
-                        deals before clearing your workspace.
+                        {email
+                          ? "Your changes sync across signed-in devices."
+                          : "Records stay in this browser on this device."}{" "}
+                        Export deals before clearing your workspace.
                       </p>
                       <button
                         className="link"
@@ -760,7 +782,10 @@ export default function Home() {
                   )}
                   {modal === "reset" && (
                     <p>
-                      All sample and personal deals and tasks in this browser
+                      All deals and tasks{" "}
+                      {email
+                        ? "in this cloud workspace on all devices"
+                        : "in this browser"}{" "}
                       will be permanently removed.
                     </p>
                   )}

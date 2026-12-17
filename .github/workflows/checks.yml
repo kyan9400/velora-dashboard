@@ -18,6 +18,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
       - run: npm run build
       - run: npm run typecheck
+      - name: Test dashboard and guest API
+        env:
+          VELORA_TEST_URL: http://127.0.0.1:3630
+        run: |
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3630 &
+          trap 'kill "$!"' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "$VELORA_TEST_URL" -o /dev/null
+          npm test
